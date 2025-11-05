@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="dashboard">
+    
+  <div class="card">
+    <h2>Visão Geral</h2>
+    <p>Total de produtos: <strong>{{ total }}</strong></p>
+    <p>Produtos com estoque baixo: <strong class="warn">{{ low_count }}</strong></p>
+    
+    {% if low_count > 0 %}
+      <div style="margin-top: 15px;">
+        <a href="{{ url_for('kanban') }}" class="btn small primary small-btn">
+          VERIFIQUE O FLUXO DE REPOSIÇÃO
+        </a>
+      </div>
+    {% endif %}
+
+  </div>
+  
+  <div class="card production-status-card">
+    <h2>Fluxo de Abastecimento</h2>
+    <p>Ordens de Picking na Fila:</p>
+    
+    <div class="status-summary">
+        <div class="status-item todo">
+            <strong>{{ tasks_a_fazer }}</strong>
+            <span>A Fazer</span>
+        </div>
+        <div class="status-item in-progress">
+            <strong>{{ tasks_em_processo }}</strong>
+            <span>Em Compra</span>
+        </div>
+        <div class="status-item pending">
+            <strong>{{ tasks_aguardando }}</strong>
+            <span>Aguardando</span>
+        </div>
+    </div>
+    <div style="margin-top: 15px;">
+        <a href="{{ url_for('kanban') }}" class="btn small primary">Acessar Kanban</a>
+    </div>
+  </div>
+  
+  <div class="card wide">
+    <h3>Movimentações Recentes</h3>
+    <ul class="movements">
+      {% for m in recent_mov %}
+      <li>
+        <b>{{ m.product_sku }}</b> • {{ m.change }} • {{ m.note or '' }} 
+        <span class="ts">{{ m.ts.strftime('%Y-%m-%d %H:%M') }} UTC</span>
+      </li>
+      {% else %}
+      <li>Nenhuma movimentação registrada.</li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+{% endblock %}

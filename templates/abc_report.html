@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h2>Relatório Curva ABC</h2>
+  <p>Esta análise classifica os produtos pela importância do valor em estoque (Quantidade * Preço Unitário).</p>
+  <p>Valor total em estoque (Todos os Produtos): <strong>R$ {{ "%.2f"|format(grand_total_value) }}</strong></p>
+  
+  <table class="table">
+    <thead>
+      <tr>
+        <th>SKU</th>
+        <th>Nome</th>
+        <th>Classe</th>
+        <th>Localidade</th>
+        <th>Qtd</th>
+        <th>Preço Unitário</th>
+        <th>Valor em Estoque</th>
+        <th>% do Total</th>
+        <th>% Acumulado</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for p in products %}
+      <tr>
+        <td>{{ p.sku }}</td>
+        <td>{{ p.name }}</td>
+        <td><strong>{{ p.abc_class }}</strong></td>
+        <td>{{ p.location or '-' }}</td>
+        <td>{{ p.qty }}</td>
+        <td>R$ {{ "%.2f"|format(p.price) }}</td>
+        <td>R$ {{ "%.2f"|format(p.total_value) }}</td>
+        <td>{{ "%.2f"|format(p.value_percentage) }}%</td>
+        <td>{{ "%.2f"|format(p.cumulative_percentage) }}%</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="9">Nenhum produto cadastrado ou valor zero para Curva ABC.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

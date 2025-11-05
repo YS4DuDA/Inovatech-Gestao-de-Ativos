@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card formcard">
+  <h2>Ler QR (upload de imagem)</h2>
+  
+  <form method="post" enctype="multipart/form-data">
+    <label>Imagem do QR Code (foto ou screenshot)</label>
+    <input type="file" name="qrfile" accept="image/*" required>
+    
+    <label>Ação</label>
+    <select name="action">
+      <option value="in">Entrada (+)</option>
+      <option value="out">Saída (-)</option>
+    </select>
+    <label>Quantidade</label>
+    <input name="amount" type="number" value="1" min="1">
+    
+    <label>Observação (Opcional)</label>
+    <input name="note" placeholder="Ex: Recebimento do Fornecedor A">
+
+    <div class="actions">
+      <button class="btn primary" type="submit">Processar</button>
+      <a class="btn" href="{{ url_for('inventory') }}">Voltar</a>
+    </div>
+  </form>
+  <p class="muted">Você pode tirar uma foto do QR com seu celular e enviar o arquivo aqui.</p>
+</div>
+{% endblock %}

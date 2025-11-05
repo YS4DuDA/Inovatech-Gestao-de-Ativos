@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>InvistaPro - Gestão de Ativos Corporativos</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v=999) }}">
+  <link rel="icon" href="{{ url_for('static', filename='InvistaPro.png', v=1001) }}" type="image/png">
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>Invista<span>Pro</span></h1>
+      <p class="subtitle">Gestão de Ativos Corporativos | Rastreabilidade Avançada</p>
+    </div>
+    <nav class="nav">
+      <a href="{{ url_for('index') }}">Dashboard</a>
+      <a href="{{ url_for('inventory') }}">Estoque</a>
+      <a href="{{ url_for('add_product') }}">Cadastrar</a>
+      <a href="{{ url_for('scan_qr') }}">Ler QR</a>
+      <a href="{{ url_for('abc_report') }}">Curva ABC</a> 
+      <a href="{{ url_for('export') }}">Exportar Excel</a>
+      <a href="{{ url_for('picking_order') }}">Picking (OS)</a>
+      <a href="{{ url_for('kanban') }}">Kanban (Monitor)</a>
+    </nav>
+  </header>
+
+  <main class="content">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flashwrap">
+        {% for category, msg in messages %}
+          <div class="flash {{ category }}">{{ msg }}</div>
+        {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+    
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <small>InovaTech Manufatura — Projeto InovaTech - Assistente de Produção - Senai
+  </footer>
+</body>
+</html>

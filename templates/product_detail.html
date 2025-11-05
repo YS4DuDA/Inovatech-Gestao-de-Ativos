@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h2>{{ p.name }} <small>({{ p.sku }})</small></h2>
+  <div class="row">
+    <div class="col">
+      <p><b>Categoria:</b> {{ p.category or '-' }}</p>
+      <p><b>Localização:</b> {{ p.location or '-' }}</p> <p><b>Preço Unitário:</b> R$ {{ "%.2f"|format(p.price) }}</p> <p><b>Quantidade:</b> <span class="{{ 'warn' if p.qty<=p.min_qty else '' }}">{{ p.qty }}</span></p>
+      <p><b>Quantidade mínima:</b> {{ p.min_qty }}</p>
+
+      <form method="post" action="{{ url_for('movement') }}">
+        <h4>Registrar movimento manual</h4>
+        <input name="sku" type="hidden" value="{{ p.sku }}">
+        <label>Quantidade</label>
+        <input name="change" type="number" value="1" required>
+        <label>Nota</label>
+        <input name="note" placeholder="ex: entrega fornecedor X">
+        <div class="actions">
+          <button class="btn primary" type="submit" onclick="this.form.change.value = Math.abs(this.form.change.value);">Adicionar (+)</button>
+          <button class="btn danger" type="submit" onclick="this.form.change.value = -Math.abs(this.form.change.value);">Remover (−)</button>
+        </div>
+      </form>
+    </div>
+    <div class="col">
+      <img src="{{ qr_path }}" alt="QR" style="max-width:220px;border:1px solid var(--text-muted);padding:8px;background:white;">
+      <p><a class="btn" href="{{ url_for('download_qr', sku=p.sku) }}">Baixar QR</a></p>
+    </div>
+  </div>
+
+  <h4>Histórico de Movimentações</h4>
+  <ul class="movements">
+    {% for m in movements %}
+      <li>{{ m.ts.strftime('%Y-%m-%d %H:%M') }} • <b>{{ m.change }}</b> • {{ m.note }}</li>
+    {% else %}
+      <li>Sem movimentações</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endblock %}

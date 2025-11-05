@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="header-section">
+    <h2>Ordem de Separação (Picking Order) #{{ order_id }}</h2>
+    <p class="subtitle">Lista otimizada por localização para roteiro eficiente no armazém.</p>
+</div>
+
+{% if items %}
+<div class="table-container large-table">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Localidade Otimizada</th> 
+                <th>SKU</th>
+                <th>Nome do Produto</th>
+                <th>Qtd. a Retirar</th>
+                <th>Qtd. Em Estoque</th>
+                <th>Ação</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for item in items %}
+            {% set qty_to_suggest = item.min_qty - item.qty + 5 %}
+            {% if qty_to_suggest < 1 %}
+                {% set qty_to_suggest = 1 %}
+            {% endif %}
+
+            <tr class="{% if item.qty < item.min_qty %} low-stock-pick {% endif %}">
+                
+                <form method="POST" action="{{ url_for('confirm_pick') }}" style="display:contents;">
+                
+                    <td>{{ loop.index }}</td> 
+                    <td><strong>{{ item.location or 'N/A' }}</strong></td>
+                    <td>{{ item.sku }}</td>
+                    <td>{{ item.name }}</td>
+                    
+                    <td>
+                        <input type="number" name="qty_to_pick" 
+                               value="{{ qty_to_suggest }}" 
+                               min="1" 
+                               max="{{ item.qty }}"
+                               required
+                               style="width: 80px; padding: 5px; border-radius: 4px; font-size: 15px;">
+                        
+                        <input type="hidden" name="sku" value="{{ item.sku }}">
+                    </td>
+                    
+                    <td>{{ item.qty }}</td>
+                    
+                    <td>
+                        <button type="submit" class="btn small primary" 
+                            {% if item.qty < 1 %} 
+                                disabled title="ESTOQUE ZERADO/INSUFICIENTE" 
+                                style="background-color: var(--danger);"
+                            {% endif %}>
+                            Confirmar Coleta
+                        </button>
+                    </td>
+                </form>
+            </tr>
+        {% endfor %} 
+        </tbody>
+    </table>
+</div>
+
+<div class="actions" style="justify-content: flex-end; margin-top: 40px;">
+    <button class="btn danger" onclick="alert('Funcionalidade de encerramento da OS ativada. Saídas registradas.')">ENCERRAR ORDEM (Limpar Tela)</button>
+</div>
+
+{% else %}
+<p class="flash warning">Nenhuma Ordem de Separação ativa no momento. Estoque OK.</p>
+{% endif %} 
+
+{% endblock %}

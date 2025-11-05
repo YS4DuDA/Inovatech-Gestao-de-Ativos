@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2>Quadro Kanban - Reposição de Estoque</h2>
+<p class="flash info">Este quadro rastreia o status dos pedidos de reabastecimento.</p>
+
+<div class="kanban-board">
+    {% for status_key in statuses %}
+    <div class="kanban-column" id="column-{{ status_key }}">
+        <h3>{{ status_names[status_key] }}</h3>
+        
+        <div class="kanban-tasks">
+            {% for task in tasks_by_status[status_key] %}
+            
+            {% if task.product %} 
+            <div class="kanban-card {% if task.product.qty <= task.product.min_qty %} low-stock {% endif %}">
+                
+                <h4>{{ task.title or task.product.name }}</h4>
+                <p>Local: {{ task.product.location or 'Não Definido' }}</p>
+                <p>Qtd. Atual: <strong>{{ task.product.qty }}</strong> (Mín: {{ task.product.min_qty }})</p>
+
+                <div class="card-actions">
+                    
+                    {% set current_index = statuses.index(status_key) %}
+                    {% if current_index > 0 %}
+                    <form method="POST" action="{{ url_for('update_kanban', task_id=task.id, new_status=statuses[current_index - 1]) }}" style="display:inline;">
+                        <button type="submit" class="btn small">←</button>
+                    </form>
+                    {% endif %}
+                    
+                    {% if status_key != statuses[-1] %}
+                    <form method="POST" action="{{ url_for('update_kanban', task_id=task.id, new_status=statuses[current_index + 1]) }}" style="display:inline;">
+                        <button type="submit" class="btn small primary">→</button>
+                    </form>
+                    {% endif %}
+                    
+                    {% if status_key == 'CONCLUIDO' %}
+                    <form method="POST" action="{{ url_for('delete_kanban_task', task_id=task.id) }}" style="display:inline;">
+                        <button type="submit" class="btn small danger">Limpar</button>
+                    </form>
+                    {% endif %}
+
+                </div>
+            </div>
+            {% endif %}
+            {% endfor %}
+
+            {% if not tasks_by_status[status_key] %}
+            <p class="empty-message">Nenhuma tarefa nesta coluna.</p>
+            {% endif %}
+        </div>
+
+    </div>
+    {% endfor %}
+</div>
+
+{% endblock %}

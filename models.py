@@ -30,7 +30,6 @@ class Movement(db.Model):
 class KanbanTask(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     product_sku = db.Column(db.String(50), db.ForeignKey('product.sku'), nullable=False)
-    # Status: 'A_FAZER', 'EM_PROCESSO', 'AGUARDANDO_RECEBIMENTO', 'CONCLUIDO'
     status = db.Column(db.String(50), default='A_FAZER', nullable=False)
     date_created = db.Column(db.DateTime, default=datetime.utcnow)
 

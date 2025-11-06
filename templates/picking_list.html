@@ -1,76 +1,81 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="header-section">
+
+<div class="actions" style="justify-content: flex-start; margin-bottom: 20px;">
+    <a href="{{ url_for('inventory') }}" class="btn small">← Voltar ao Estoque</a>
+</div>
+
+<div class="card">
+    
     <h2>Ordem de Separação (Picking Order) #{{ order_id }}</h2>
-    <p class="subtitle">Lista otimizada por localização para roteiro eficiente no armazém.</p>
-</div>
+    <p class="subtitle" style="margin-bottom: 20px;">Lista de itens para Ordem de Produção. Organizada pela **Localidade** para roteiro de coleta eficiente.</p>
 
-{% if items %}
-<div class="table-container large-table">
-    <table class="table">
-        <thead>
-            <tr>
-                <th>#</th>
-                <th>Localidade Otimizada</th> 
-                <th>SKU</th>
-                <th>Nome do Produto</th>
-                <th>Qtd. a Retirar</th>
-                <th>Qtd. Em Estoque</th>
-                <th>Ação</th>
-            </tr>
-        </thead>
-        <tbody>
-        {% for item in items %}
-            {% set qty_to_suggest = item.min_qty - item.qty + 5 %}
-            {% if qty_to_suggest < 1 %}
-                {% set qty_to_suggest = 1 %}
-            {% endif %}
 
-            <tr class="{% if item.qty < item.min_qty %} low-stock-pick {% endif %}">
+    {% if items %}
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Localidade Otimizada</th> 
+                    <th>SKU</th>
+                    <th>Nome do Produto</th>
+                    <th>Qtd. a Retirar</th>
+                    <th>Qtd. Em Estoque</th>
+                    <th>Ação</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for item in items %}
+                {% set qty_to_suggest = 10 %} 
                 
-                <form method="POST" action="{{ url_for('confirm_pick') }}" style="display:contents;">
-                
-                    <td>{{ loop.index }}</td> 
-                    <td><strong>{{ item.location or 'N/A' }}</strong></td>
-                    <td>{{ item.sku }}</td>
-                    <td>{{ item.name }}</td>
+                <tr class="{% if item.qty < qty_to_suggest %} low-stock-pick {% endif %}">
                     
-                    <td>
-                        <input type="number" name="qty_to_pick" 
-                               value="{{ qty_to_suggest }}" 
-                               min="1" 
-                               max="{{ item.qty }}"
-                               required
-                               style="width: 80px; padding: 5px; border-radius: 4px; font-size: 15px;">
+                    <form method="POST" action="{{ url_for('confirm_pick') }}" style="display:contents;">
+                    
+                        <td>{{ loop.index }}</td> 
+                        <td><strong>{{ item.location or 'N/A' }}</strong></td>
+                        <td>{{ item.sku }}</td>
+                        <td>{{ item.name }}</td>
                         
-                        <input type="hidden" name="sku" value="{{ item.sku }}">
-                    </td>
-                    
-                    <td>{{ item.qty }}</td>
-                    
-                    <td>
-                        <button type="submit" class="btn small primary" 
-                            {% if item.qty < 1 %} 
-                                disabled title="ESTOQUE ZERADO/INSUFICIENTE" 
-                                style="background-color: var(--danger);"
-                            {% endif %}>
-                            Confirmar Coleta
-                        </button>
-                    </td>
-                </form>
-            </tr>
-        {% endfor %} 
-        </tbody>
-    </table>
+                        <td>
+                            <input type="number" name="qty_to_pick" 
+                                   value="{{ qty_to_suggest }}" 
+                                   min="1" 
+                                   max="{{ item.qty }}" 
+                                   required
+                                   style="width: 80px; padding: 5px; border-radius: 4px; font-size: 15px;">
+                            
+                            <input type="hidden" name="sku" value="{{ item.sku }}">
+                        </td>
+                        
+                        <td>{{ item.qty }}</td>
+                        
+                        <td>
+                            <button type="submit" class="btn small primary" 
+                                {% if item.qty < qty_to_suggest %} 
+                                    disabled title="ESTOQUE INSUFICIENTE PARA ESTA ORDEM" 
+                                    style="background-color: var(--danger);"
+                                {% endif %}>
+                                Confirmar Coleta
+                            </button>
+                        </td>
+                    </form>
+                </tr>
+            {% endfor %} 
+            </tbody>
+        </table>
+    </div>
+
+    <div class="actions" style="justify-content: flex-end; margin-top: 40px;">
+        <button class="btn danger" onclick="alert('Funcionalidade de encerramento da OS ativada. Saídas registradas.')">ENCERRAR ORDEM (Limpar Tela)</button>
+    </div>
+
+    {% else %}
+    <p class="flash success">
+        <i class="fas fa-check-circle"></i> **Parabéns!** Nenhuma ordem de separação (Picking) é necessária no momento.
+    </p>
+    {% endif %} 
 </div>
-
-<div class="actions" style="justify-content: flex-end; margin-top: 40px;">
-    <button class="btn danger" onclick="alert('Funcionalidade de encerramento da OS ativada. Saídas registradas.')">ENCERRAR ORDEM (Limpar Tela)</button>
-</div>
-
-{% else %}
-<p class="flash warning">Nenhuma Ordem de Separação ativa no momento. Estoque OK.</p>
-{% endif %} 
-
 {% endblock %}

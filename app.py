@@ -13,17 +13,13 @@ except ImportError:
     def decode_qr_from_image(file_storage):
         flash('ERRO: Bibliotecas de leitura de QR não encontradas (pillow/pyzbar). Instalação falhou.', 'danger')
         return None
-# ------------------------------------------------------------------
 
-# IMPORTAÇÕES ESSENCIAIS
 from models import db, Product, Movement, KanbanTask 
 from helpers import create_excel_report, decode_qr_from_image
 
-# --- VARIÁVEIS DE CONFIGURAÇÃO E SEGURANÇA ---
 MANAGER_PASSWORD = "gerente123" 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-# --- INICIALIZAÇÃO DO APP ---
 app = Flask(__name__)
 app.config['SECRET_KEY'] = 'troque_para_uma_chave_secreta'
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///' + os.path.join(BASE_DIR, 'inventory.db')
@@ -36,34 +32,25 @@ with app.app_context():
     os.makedirs(QR_FOLDER, exist_ok=True)
     db.create_all() 
     print("--- BANCO DE DADOS CRIADO/VERIFICADO ---")
-# --- Rotas Principais ---
+
+
 @app.route('/')
 def index():
-    """Rota Raiz: Carrega o Dashboard com KPIs."""
-
     total = Product.query.count()
     low_count = Product.query.filter(Product.qty <= Product.min_qty).count()
     recent_mov = Movement.query.order_by(Movement.ts.desc()).limit(10).all()
-    
-    active_statuses = ['A_FAZER', 'EM_PROCESSO', 'AGUARDANDO_RECEBIMENTO']
     
     tasks_a_fazer = KanbanTask.query.filter_by(status='A_FAZER').count()
     tasks_em_processo = KanbanTask.query.filter_by(status='EM_PROCESSO').count()
     tasks_aguardando = KanbanTask.query.filter_by(status='AGUARDANDO_RECEBIMENTO').count()
     
-
-    total_active_tasks = KanbanTask.query.filter(
-        KanbanTask.status.in_(active_statuses)
-    ).count()
-
     return render_template('index.html', 
         total=total, 
         low_count=low_count, 
         recent_mov=recent_mov,
         tasks_a_fazer=tasks_a_fazer,       
         tasks_em_processo=tasks_em_processo, 
-        tasks_aguardando=tasks_aguardando,
-        total_active_tasks=total_active_tasks 
+        tasks_aguardando=tasks_aguardando  
     )
 
 @app.route('/products')
@@ -96,7 +83,6 @@ def add_product():
         if Product.query.filter_by(sku=sku).first():
             flash('SKU já existe. Use um código único.', 'warning')
             return redirect(url_for('add_product'))
-
         new_product = Product(
             sku=sku, name=name, category=category, qty=qty, 
             min_qty=min_qty
@@ -118,7 +104,7 @@ def add_product():
             db.session.add(initial_movement)
             
         db.session.commit()
-        
+
         if new_product.qty <= new_product.min_qty:
             active_statuses = ['A_FAZER', 'EM_PROCESSO', 'AGUARDANDO_RECEBIMENTO']
             active_task = KanbanTask.query.filter_by(product_sku=sku).filter(
@@ -279,46 +265,46 @@ def scan_qr():
                 
     return render_template('scan_qr.html')
 
+
 @app.route('/picking')
 def picking_order():
     """
-    Gera a lista de picking (ordens de reposição) dos itens com estoque abaixo
-    do mínimo, ordenada pela localização para otimizar o roteiro.
+    Simula uma Ordem de Serviço (OS) de Picking para atender uma Ordem de Produção.
+    Lista itens necessários, ordenada pela localização para otimizar o roteiro.
     """
     from datetime import datetime
-
-    items_for_picking = Product.query.filter(Product.qty < Product.min_qty).all()
-
+    products_for_picking = Product.query.order_by(Product.created_at.desc()).limit(5).all()
+    
     sorted_for_route = sorted(
-        items_for_picking, 
+        products_for_picking, 
         key=lambda p: p.location if p.location else 'ZZZ'
     )
-    order_id = f"OS-{datetime.now().strftime('%Y%m%d')}-{len(sorted_for_route):03d}"
+    order_id = f"OS-{datetime.now().strftime('%Y%m%d')}-PROD"
     
     return render_template('picking_list.html', 
-                           items=sorted_for_route, 
+                           items=sorted_for_route,
                            order_id=order_id)
-
 
 @app.route('/confirm_pick', methods=['POST'])
 def confirm_pick():
+    """Processa a saída de materiais do estoque após a coleta (Picking)."""
     sku = request.form.get('sku')
     qty_to_pick = int(request.form.get('qty_to_pick', 0))
     
     if qty_to_pick <= 0:
         flash("A quantidade a ser coletada deve ser maior que zero.", 'danger')
-        return redirect(url_for('picking_order')) 
+        return redirect(url_for('picking_order'))
 
     product = Product.query.filter_by(sku=sku).first()
     
     if not product or product.qty < qty_to_pick:
-        flash(f"Falha na Coleta: Estoque insuficiente para o SKU {sku}.", 'danger')
+        flash(f"Falha na Coleta: Estoque insuficiente para o SKU {sku}. Disponível: {product.qty}", 'danger')
         return redirect(url_for('picking_order'))
 
     tz = pytz.timezone('America/Sao_Paulo')
     local_now = datetime.now(tz)
     
-    change = -qty_to_pick 
+    change = -qty_to_pick
     
     new_movement = Movement(
         product_sku=sku, change=change, 
@@ -326,13 +312,12 @@ def confirm_pick():
         ts=local_now
     )
     db.session.add(new_movement)
-    product.qty += change 
+    product.qty += change
+    
     db.session.commit()
     flash(f"Coleta de {qty_to_pick} unidades de {product.name} (SKU: {sku}) confirmada e enviada à Produção.", 'success')
     return redirect(url_for('picking_order'))
 
-
-# --- ROTAS KANBAN, ABC e EXPORTAÇÃO ---
 
 @app.route('/kanban')
 def kanban():
